@@ -1,0 +1,39 @@
+name = "miyeok-arcade"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[vars]
+SELF_URL = "https://miyeok-arcade.histo5731.workers.dev"
+CF_ACCOUNT_ID = "338cc2f899f5fd4236f6414039b05610"
+SITE_NAME = "미역 오락실"
+SITE_SUBTITLE = "미디어와 역사수업 실천모임 · 역사 게임 아케이드"
+
+# 비밀값은 저장소에 넣지 않는다. 이미 Cloudflare에 등록돼 있음:
+#   TEACHER_PASSWORD, SECRET_KEY, CF_BROWSER_TOKEN (Browser Run 전용 토큰)
+#   바꿀 때: npx wrangler secret put TEACHER_PASSWORD
+
+[[d1_databases]]
+binding = "DB"
+database_name = "miyeok-arcade-db"
+database_id = "dff1b195-096a-446a-b200-53adf697a991"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "miyeok-arcade"
+
+[[queues.producers]]
+binding = "JOBS"
+queue = "miyeok-cover-jobs"
+
+[[queues.consumers]]
+queue = "miyeok-cover-jobs"
+max_batch_size = 1
+max_retries = 2
+max_concurrency = 3
+
+[triggers]
+crons = ["*/10 * * * *"]
