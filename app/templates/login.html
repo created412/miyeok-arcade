@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="panel narrow">
+  <h1>선생님 로그인</h1>
+  <p class="muted">게임을 올리고 관리하려면 교사용 비밀번호가 필요해요.</p>
+  {% if error %}<p class="err">{{ error }}</p>{% endif %}
+  <form method="post" action="/teacher/login">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label>비밀번호 <input type="password" name="password" autofocus required></label>
+    <button class="btn" type="submit">들어가기</button>
+  </form>
+</div>
+{% endblock %}

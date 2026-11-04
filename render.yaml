@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: miyeok-arcade
+    runtime: docker
+    plan: starter          # 표지 생성에 Chromium을 띄우므로 free(512MB)보다 starter 권장
+    envVars:
+      - key: TEACHER_PASSWORD
+        sync: false           # Render 대시보드에서 직접 입력 (저장소에 넣지 않음)
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SITE_NAME
+        value: 미역 오락실
+      - key: SITE_SUBTITLE
+        value: 미디어와 역사수업 실천모임 · 역사 게임 아케이드
+      - key: DATA_DIR
+        value: /var/data
+    disk:                   # 게임 파일·표지가 재배포 후에도 남도록 영구 디스크 연결
+      name: arcade-data
+      mountPath: /var/data
+      sizeGB: 1

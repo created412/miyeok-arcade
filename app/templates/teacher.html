@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}선생님 메뉴 · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="teacher-grid">
+<section class="panel" id="uploadPanel">
+  <h1>게임 올리기</h1>
+  <p class="muted">올리면 바로 표지를 만들어 진열대에 올립니다. <a href="/guide" target="_blank">사용 안내 ↗</a></p>
+  <form method="post" action="/teacher/upload" enctype="multipart/form-data" id="uploadForm">
+    <label>게임 제목 <input name="title" id="fTitle" required placeholder="예) 임진왜란 거북선 슈팅"></label>
+    <label>한 줄 설명 <input name="description" id="fDesc" placeholder="예) 한산도 대첩 지식을 묻는 퀴즈형 슈팅"></label>
+    <label>선생님 이름 <input name="author" placeholder="예) 김역사"></label>
+    <label>시대
+      <select name="era" id="fEra">
+        <option value="auto">자동 분류 (제목·설명 기준)</option>
+        {% for e in ERAS %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}
+      </select>
+      <span class="hint" id="eraHint">제목을 입력하면 시대를 추천해 드려요.</span>
+    </label>
+
+    <div class="kind-tabs">
+      <label><input type="radio" name="kind" value="link" checked> 웹 링크</label>
+      <label><input type="radio" name="kind" value="html"> HTML 올리기</label>
+    </div>
+    <div class="kind-pane" data-kind="link">
+      <label>게임 주소 <input name="url" id="fUrl" placeholder="https://..."></label>
+    </div>
+    <div class="kind-pane" data-kind="html" hidden>
+      <label>HTML 또는 ZIP 파일 <input type="file" name="html_file" accept=".html,.htm,.zip"></label>
+      <label>또는 코드 붙여넣기 <textarea name="html_text" rows="6" placeholder="<!doctype html> ..."></textarea></label>
+    </div>
+    <button class="btn" type="submit" id="submitBtn">올리기 → 표지 자동 생성</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h1>등록된 게임 <small class="muted">{{ games|length }}개</small></h1>
+  {% if not games %}<p class="muted">아직 없습니다.</p>{% endif %}
+  <div class="manage-list">
+  {% for g in games %}
+    {% set era = ERA_BY_ID.get(g.era, ERA_BY_ID['general']) %}
+    <details class="manage-item {{ 'fresh' if request.query_params.get('new') == g.id }}" data-id="{{ g.id }}" data-status="{{ g.status }}" style="--c: {{ era.color }}">
+      <summary>
+        <img class="mini" src="/thumb/{{ g.id }}.jpg?v={{ g.thumb_version }}" alt="">
+        <div class="mi-text">
+          <b>{{ g.title }}</b>
+          <span class="era-badge">{{ era.name }}</span>{% if g.era_auto %}<span class="tag">자동</span>{% endif %}
+          {% if g.sort_order %}<span class="tag gold">추천</span>{% endif %}
+          <span class="status s-{{ g.status }}">{% if g.status == 'processing' %}표지 만드는 중{% elif g.status == 'failed' %}표지 실패{% else %}준비됨{% endif %}</span>
+          {% if g.error %}<small class="err-inline">{{ g.error }}</small>{% endif %}
+        </div>
+      </summary>
+      <div class="mi-body">
+        <div class="mi-preview">
+          <img src="/thumb/{{ g.id }}.jpg?v={{ g.thumb_version }}" alt="">
+          <div class="row">
+            <a class="btn small ghost" href="/play/{{ g.id }}" target="_blank">플레이 ↗</a>
+            <form method="post" action="/teacher/games/{{ g.id }}/rebuild"><button class="btn small">표지 다시 만들기</button></form>
+            <form method="post" action="/teacher/games/{{ g.id }}/thumb" enctype="multipart/form-data" class="inline-up">
+              <label class="btn small ghost">직접 이미지 올리기<input type="file" name="image" accept="image/*" hidden onchange="this.form.submit()"></label>
+            </form>
+          </div>
+        </div>
+        <form method="post" action="/teacher/games/{{ g.id }}/edit" class="mi-edit">
+          <label>제목 <input name="title" value="{{ g.title }}" required></label>
+          <label>설명 <input name="description" value="{{ g.description }}"></label>
+          <label>선생님 <input name="author" value="{{ g.author }}"></label>
+          <label>시대 <select name="era">{% for e in ERAS %}<option value="{{ e.id }}" {{ 'selected' if e.id == g.era }}>{{ e.name }}</option>{% endfor %}</select></label>
+          {% if g.kind == 'link' %}<label>주소 <input name="url" value="{{ g.url }}"></label>{% else %}<p class="muted small">HTML 게임 · <a href="{{ g.url }}" target="_blank">{{ g.url }}</a></p>{% endif %}
+          <div class="row">
+            <button class="btn small" type="submit">저장</button>
+          </div>
+        </form>
+        <div class="row danger-row">
+          <form method="post" action="/teacher/games/{{ g.id }}/pin"><button class="btn small ghost">{{ '추천 해제' if g.sort_order else '추천으로' }}</button></form>
+          <form method="post" action="/teacher/games/{{ g.id }}/delete" onsubmit="return confirm('『{{ g.title }}』을(를) 삭제할까요? 되돌릴 수 없습니다.')"><button class="btn small danger">삭제</button></form>
+        </div>
+      </div>
+    </details>
+  {% endfor %}
+  </div>
+</section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.ERAS = {{ eras_json|tojson }};</script>
+<script src="/static/app.js"></script>
+{% endblock %}

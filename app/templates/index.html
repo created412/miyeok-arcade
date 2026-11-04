@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>시대를 골라 <span class="neon">바로 플레이</span></h1>
+  <p>선사시대부터 현대까지, 선생님들이 만든 역사 게임 {{ total }}개가 기다리고 있어요.</p>
+  <div class="era-chips" id="eraChips">
+    <button class="chip active" data-era="">전체</button>
+    {% for era, games in sections %}
+      <button class="chip" data-era="{{ era.id }}" style="--c: {{ era.color }}">{{ era.name }} <span>{{ games|length }}</span></button>
+    {% endfor %}
+  </div>
+</section>
+
+{% if not sections %}
+<div class="empty">
+  <p>아직 등록된 게임이 없어요.</p>
+  {% if teacher %}<a class="btn" href="/teacher">첫 게임 올리기</a>{% else %}<a class="btn ghost" href="/teacher/login">선생님 로그인</a>{% endif %}
+</div>
+{% endif %}
+
+{% for era, games in sections %}
+<section class="era-section" data-era="{{ era.id }}" style="--c: {{ era.color }}">
+  <h2><span class="era-dot"></span>{{ era.name }} <small>{{ games|length }}개</small></h2>
+  <div class="grid">
+    {% for g in games %}
+    <a class="card {{ g.status }}" href="/play/{{ g.id }}" data-id="{{ g.id }}" data-status="{{ g.status }}">
+      <div class="cover">
+        <img src="/thumb/{{ g.id }}.jpg?v={{ g.thumb_version }}" alt="{{ g.title }}" loading="lazy">
+        {% if g.status == 'processing' %}<div class="making"><span class="spin"></span>표지 만드는 중…</div>{% endif %}
+        {% if g.sort_order %}<span class="pin-badge">추천</span>{% endif %}
+      </div>
+      <div class="meta">
+        <h3>{{ g.title }}</h3>
+        {% if g.description %}<p>{{ g.description }}</p>{% endif %}
+        <div class="sub">
+          {% if g.author %}<span>{{ g.author }} 선생님</span>{% endif %}
+          <span class="plays">▶ {{ g.plays }}회</span>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}
+{% block scripts %}<script src="/static/app.js"></script>{% endblock %}

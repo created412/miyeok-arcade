@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ g.title }} · {{ SITE_NAME }}{% endblock %}
+{% block bodyclass %}play-page{% endblock %}
+{% block content %}
+<div class="play-bar" style="--c: {{ era.color }}">
+  <a href="/" class="back">← 목록</a>
+  <span class="era-badge">{{ era.name }}</span>
+  <h1>{{ g.title }}</h1>
+  {% if g.author %}<span class="muted">{{ g.author }} 선생님</span>{% endif %}
+  <span class="spacer"></span>
+  {% if g.kind == 'link' %}<a class="btn small ghost" href="{{ g.url }}" target="_blank" rel="noopener">새 창에서 열기 ↗</a>{% endif %}
+  <button class="btn small" id="fullBtn">전체화면</button>
+</div>
+{% if g.kind == 'link' and not g.embeddable %}
+<div class="blocked">
+  <img src="/thumb/{{ g.id }}.jpg?v={{ g.thumb_version }}" alt="">
+  <p>이 게임은 외부 사이트 정책상 여기에 바로 띄울 수 없어요. 새 창에서 열어주세요.</p>
+  <a class="btn big" href="{{ g.url }}" target="_blank" rel="noopener">▶ 새 창에서 플레이</a>
+</div>
+{% else %}
+<div class="stage" id="stage">
+  <iframe id="game" src="{{ g.url }}" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock allow-modals"></iframe>
+</div>
+{% if g.description %}<p class="desc">{{ g.description }}</p>{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('fullBtn')?.addEventListener('click', () => {
+  const s = document.getElementById('stage');
+  if (!s) return;
+  (s.requestFullscreen || s.webkitRequestFullscreen).call(s);
+  document.getElementById('game').focus();
+});
+</script>
+{% endblock %}
