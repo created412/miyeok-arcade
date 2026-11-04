@@ -302,11 +302,11 @@ async function pageGuide(req, env) {
   <h2>3. 표지(썸네일)는 자동으로 만들어집니다</h2>
   <ol>
     <li>등록 직후 카드에 <b>"표지 만드는 중…"</b>이 표시됩니다. 보통 30초~1분 걸립니다.</li>
-    <li>사이트가 게임을 열고 ① 첫 화면 ② '시작' 버튼을 누른 뒤 화면 ③ 조금 진행된 화면을 캡처한 다음, 가장 게임 장면다운 것을 고릅니다.</li>
+    <li>사이트가 게임을 열어 <b>첫 화면(타이틀·시작 화면)</b>을 표지로 씁니다. 첫 화면이 로딩 중이거나 비어 있으면 '시작' 버튼을 누른 직후 화면을 씁니다.</li>
     <li>고른 장면에 시대 배지·제목·선생님 이름을 얹어 오락실 표지 모양으로 합성합니다.</li>
     <li>마음에 안 들면 선생님 메뉴에서 <b>표지 다시 만들기</b>를 누르거나, <b>직접 이미지 올리기</b>로 교체하세요. 직접 올린 표지는 자동 생성으로 덮어쓰지 않습니다.</li>
   </ol>
-  <div class="tip"><b>표지가 잘 나오게 하는 팁</b> — 게임 첫 화면에 '시작'·'START'·'PLAY' 글자가 있는 버튼을 두면 사이트가 눌러서 실제 플레이 장면을 담습니다. 로그인이 필요한 페이지는 캡처가 안 되어 기본 표지가 쓰입니다.</div>
+  <div class="tip"><b>표지가 잘 나오게 하는 팁</b> — 게임 첫 화면에 제목이 크게 보이는 타이틀 화면을 두면 그대로 표지가 됩니다. 로딩이 길면 '시작'·'START'·'PLAY' 버튼을 누른 직후 화면이 쓰입니다. 로그인이 필요한 페이지는 캡처가 안 되어 기본 표지가 쓰입니다.</div>
 
   <h2>4. 관리</h2>
   <ul>
@@ -613,11 +613,11 @@ async function buildThumbnail(env, id) {
   const target = g.kind === "link" ? g.url : base + g.url;
   const fields = {};
   if (g.kind === "link") fields.embeddable = (await checkEmbeddable(g.url)) ? 1 : 0;
-  // 1) 세 시점 캡처: 첫 화면 / 시작 누른 뒤 / 조금 더 진행
+  // 1) 두 시점 캡처: 첫 화면(타이틀·시작 화면) / 시작 누른 직후 초반 화면
+  //    표지는 첫 화면을 우선 쓰고, 첫 화면이 로딩·빈 화면일 때만 시작 직후 화면을 쓴다.
   const plans = [
-    [[], 1200],
-    [[1200], 3700],
-    [[1200, 3700], 6700],
+    [[], 2500],
+    [[2500], 5500],
   ];
   let frames = 0, err = "";
   for (let attempt = 0; attempt < 2 && frames === 0; attempt++) {
@@ -727,11 +727,12 @@ function score(img){
 (async()=>{
   try{
     const imgs=await Promise.all(FRAMES.map(load));
+    // 첫 화면(타이틀·시작 화면)을 우선한다. 단색·로딩 화면처럼 정보가 너무 적으면
+    // (다음 화면 점수의 45% 미만) 시작 직후 화면으로 넘어간다.
     let scored=imgs.map((im,i)=>im?[score(im),i,im]:null).filter(s=>s&&s[0]>=0);
     if(scored.length){
-      const best=scored.reduce((a,b)=>b[0]>a[0]?b:a);
-      const later=scored.filter(s=>s[1]>best[1]&&s[0]>=best[0]*0.85);
-      const pick=(later.length?later[later.length-1]:best);
+      let pick=scored[0];
+      for(let k=1;k<scored.length;k++){ if(pick[0] < scored[k][0]*0.45) pick=scored[k]; else break; }
       const src=FRAMES[pick[1]];
       const shot=document.getElementById('shot');shot.src=src;shot.style.display='block';
       document.getElementById('fallback').style.display='none';
